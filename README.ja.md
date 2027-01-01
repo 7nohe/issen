@@ -18,8 +18,42 @@ textlint は自然言語一般のための pluggable なリンターです。プ
 
 ## インストール
 
+macOS、Linux、Windows 向けのビルド済みバイナリを [Releases](https://github.com/7nohe/issen/releases/latest) で配布しています。macOS と Linux では、下の表から `target` を選んで次を実行します。
+
 ```bash
-cargo install --path .
+version=v0.1.0
+target=aarch64-apple-darwin
+archive=issen-$version-$target.tar.gz
+
+curl -fL --remote-name-all https://github.com/7nohe/issen/releases/download/$version/$archive \
+  https://github.com/7nohe/issen/releases/download/$version/SHA256SUMS
+grep "$archive" SHA256SUMS | shasum -a 256 -c && tar -xzf "$archive"
+mkdir -p ~/.local/bin
+install -m 755 "issen-$version-$target/issen" ~/.local/bin/
+```
+
+`shasum` がない Linux では、`shasum -a 256 -c` を `sha256sum -c` に置き換えてください。`~/.local/bin` の代わりに、`PATH` の通った任意のディレクトリを使えます。
+
+| 環境 | `target` |
+| --- | --- |
+| macOS（Apple silicon） | `aarch64-apple-darwin` |
+| macOS（Intel） | `x86_64-apple-darwin` |
+| Linux x86_64（glibc 2.34 以降） | `x86_64-unknown-linux-gnu` |
+| Linux aarch64（glibc 2.34 以降） | `aarch64-unknown-linux-gnu` |
+| Linux x86_64（Alpine、または古い glibc） | `x86_64-unknown-linux-musl` |
+| Linux aarch64（Alpine、または古い glibc） | `aarch64-unknown-linux-musl` |
+| Windows x86_64 | `x86_64-pc-windows-msvc` |
+
+glibc のバージョンは `ldd --version` で確認できます。Linux でどちらも動く環境なら glibc 版を選んでください。musl 版は大量のファイルを処理するときに遅くなります。
+
+Windows では該当する `.zip` を展開し、`issen.exe` を `PATH` の通ったディレクトリに置きます。
+
+macOS のバイナリはまだ署名していません。上のように `curl` で取得したものはそのまま動きます。ブラウザでダウンロードしたものは macOS に止められるので、`xattr -d com.apple.quarantine issen` で隔離属性を外してください。
+
+Rust 1.88 以降があれば、現在の `main` をソースからビルドすることもできます。
+
+```bash
+cargo install --locked --git https://github.com/7nohe/issen
 ```
 
 IPA 辞書はバイナリに埋め込まれます。そのため約 50 MB になりますが、実行時に必要なものは他にありません。
