@@ -7,7 +7,7 @@ A fast, deterministic Markdown linter for Japanese prose — built as a harness 
 Issen (一閃) is a single flash of the blade: one pass, and what the document should not carry is gone.
 
 - Morphological analysis by [Lindera](https://github.com/lindera/lindera) with the embedded IPADIC dictionary. One binary, no external process, no network.
-- Rules are ported from `textlint-rule-preset-ja-technical-writing`. Over a corpus of 950 Japanese documents issen reproduces 97.9% of what textlint reports on the rules it implements, measured against preset 12.0.2 -- see [COMPATIBILITY.md](COMPATIBILITY.md).
+- Rules are ported from `textlint-rule-preset-ja-technical-writing`. Over a corpus of 950 Japanese documents issen reproduces 97.9% of what textlint reports on the rules it implements, measured against preset 13.0.0 -- see [COMPATIBILITY.md](COMPATIBILITY.md).
 - Output for people (text), for agents (JSON with character offsets and fixes), and for comparison (textlint-compatible JSON).
 
 ## What this is, and is not
@@ -169,9 +169,9 @@ What issen cannot use is a textlint *plugin*. Plugins are the processors that te
 
 [COMPATIBILITY.md](COMPATIBILITY.md) measures these against a 950-document corpus and explains each one. In short:
 
-- Compare the two tools on `index`, not on `column`. textlint's `sentence-length` column disagreed with its own index until `sentence-splitter` 5.1.0 fixed it; offsets agree whatever the column arithmetic does.
+- Against a preset older than 12.1.0, compare the two tools on `index`, not on `column`: textlint's `sentence-length` column disagreed with its own index. With 13.0.0 both agree.
 - `no-dropping-the-ra` on 来れる / 見れる: textlint reports a position one off (it passes a 1-based position straight through as an index). issen reports the real position.
-- The Markdown parsers differ on inline HTML and autolinks, so a few blocks are classified differently. Lazy continuation differed too until textlint 16 fixed it.
+- The Markdown parsers differ on inline HTML and autolinks, so a few blocks are classified differently.
 - Outside the Basic Multilingual Plane -- an emoji, a kanji such as `𠮷` -- five rules that position through the morpheme stream count code points, so textlint's index lands one unit early per such character. issen counts UTF-16 throughout.
 - `sentence-length` and `max-comma` anchor inside a finding differently. The detection is the same.
 - `range` spans the whole match here. textlint reports a single code unit for the rules that hand it only an index, among them `max-kanji-continuous-len`, `no-dropping-the-ra`, and `no-double-negative-ja`.

@@ -55,16 +55,10 @@ Both tools were run over the same corpus, with every rule at its preset default.
 
 | | |
 | --- | --- |
-| textlint | 15.8.0 |
-| preset | textlint-rule-preset-ja-technical-writing 12.0.2 |
+| textlint | 16.2.6 |
+| preset | textlint-rule-preset-ja-technical-writing 13.0.0 |
 | issen | 0.1.0 |
 | config | `{ "rules": { "preset-ja-technical-writing": true } }` |
-
-Every count on this page comes from that run and has not been measured again.
-`tests/textlint/` now pins textlint 16.2.6 and preset 13.0.0, and the fixtures
-`tests/compat.rs` checks against are generated from those. Three of the
-differences this page measured have since been fixed upstream; each is marked
-below.
 
 | Corpus | Commit | Files | Bytes |
 | --- | --- | ---: | ---: |
@@ -77,57 +71,42 @@ Findings are compared as a multiset of `(rule, character offset)` per file.
 
 | Rule | Same | issen misses | issen adds |
 | --- | ---: | ---: | ---: |
-| no-mix-dearu-desumasu | 5918 | 20 | 192 |
-| sentence-length | 3171 | 244 | 232 |
-| ja-no-mixed-period | 2646 | 14 | 47 |
-| no-doubled-joshi | 2024 | 26 | 20 |
+| no-mix-dearu-desumasu | 6014 | 21 | 96 |
+| sentence-length | 3186 | 251 | 217 |
+| ja-no-mixed-period | 2647 | 4 | 46 |
+| no-doubled-joshi | 2036 | 24 | 8 |
 | no-exclamation-question-mark | 866 | 6 | 1 |
 | ja-no-weak-phrase | 371 | 2 | 0 |
-| max-ten | 207 | 4 | 2 |
-| no-doubled-conjunction | 118 | 0 | 4 |
+| max-ten | 207 | 5 | 2 |
+| no-doubled-conjunction | 120 | 0 | 2 |
 | max-kanji-continuous-len | 92 | 0 | 0 |
 | max-comma | 26 | 17 | 17 |
 | no-doubled-conjunctive-particle-ga | 4 | 2 | 2 |
 | no-zero-width-spaces | 4 | 0 | 0 |
 | no-dropping-the-ra | 2 | 0 | 0 |
-| **Total** | **15449** | **335** | **517** |
+| **Total** | **15575** | **332** | **391** |
 
 issen reproduces **97.9%** of what textlint reports on the rules it implements,
-and adds findings at a rate of 3.3%. The six unimplemented rules account for a
-further 2197 textlint findings, which issen is silent on by design.
+and adds findings at a rate of 2.5%. The six unimplemented rules account for a
+further 2189 textlint findings, which issen is silent on by design.
+
+The same files measured against textlint 15.8.0 with preset 12.0.2 gave 15449
+same, 335 missed and 517 added: also 97.9%, with 3.3% added. issen did not
+change between the two runs, so the difference is all on textlint's side. The
+main causes are under [Fixed upstream](#fixed-upstream-since-preset-1202).
 
 Both tools processed all 950 files without error.
 
 ## Parity is asserted on the offset, not on line and column
 
-In the measured versions, textlint's `sentence-length` reported a `column` that
-disagreed with its own `index`. The column it printed was the offset minus the
-number of preceding lines, which is not a position in any line:
+An offset is the same number in both tools whatever their column arithmetic
+does, so `tests/compat.rs` and the table above compare offsets.
 
-| line | textlint column | textlint index | issen column | issen index |
-| ---: | ---: | ---: | ---: | ---: |
-| 23 | 489 | 510 | 1 | 510 |
-| 27 | 952 | 977 | 1 | 977 |
-| 30 | 1354 | 1382 | 99 | 1382 |
-| 35 | 1815 | 1848 | 1 | 1848 |
-
-The offsets agreed exactly; only the column differed, and issen's column is the
-one that follows from the offset. Comparing on `(rule, line, column)` instead
-would have reported 2497 mismatches for this rule alone, none of them real.
-
-It came from `sentence-splitter`: the sentence nodes its `splitAST` returned
-carried a correct `range` and a `loc` whose column was `range[0] - (line - 1)`.
-`sentence-length` reports the node itself, so the column reached the output
-unchanged. Rules that position through `padding` or `locator` recompute from
-the offset and were unaffected.
-
-**Fixed upstream** in `sentence-splitter` 5.1.0, which preset 12.1.0 picked up.
-On `tests/fixtures/sample2.md`, textlint 16.2.6 reports that finding at line 15,
-columns 1 to 135 — the same span issen reports — where 15.8.0 printed column 151.
-
-`tests/compat.rs` compares offsets regardless, because an offset is the same
-number in both tools whatever their column arithmetic does. If you diff the two
-tools yourself, compare `index`, not `column`.
+With the versions measured here the distinction makes no difference: every one
+of the 15575 findings that agree on the offset agrees on line and column too.
+Before preset 12.1.0 it did, because textlint's `sentence-length` printed a
+column that was not a position in any line. If you diff the two tools against an
+older preset, compare `index`, not `column`.
 
 ## Known differences
 
@@ -150,16 +129,10 @@ textlint reports `max-ten` at index 19 and issen at 20, which is where the 4th
 - anywhere earlier in the same paragraph: `ja-no-weak-phrase`,
   `no-dropping-the-ra`
 
-This is not new: preset 12.0.2 behaves identically. How many of the mismatches
-in the table above come from it was not counted.
+In the corpus this costs nothing: none of the 33 findings of these rules that
+issen misses has such a character earlier in its paragraph.
 
-`ja-no-mixed-period` had a similar problem: its index came from
-`check-ends-with-period`, which counted code points on one branch and UTF-16
-units on another. **Fixed upstream** in `ja-no-mixed-period` 4.0.0, which preset
-13.0.0 picked up; on `𠮷これは見出しです.` it now reports index 10, agreeing
-with issen, where 12.0.2 reported 9.
-
-Its `range` still ends mid-character. On `多くの人がハグに応じています。🤗🤗🤗`
+The `range` of `ja-no-mixed-period` can end mid-character. On `多くの人がハグに応じています。🤗🤗🤗`
 both tools anchor at index 19, the last emoji, but textlint's range is
 `[19, 20]`, the high surrogate alone, where issen's is `[19, 21]`, the whole
 emoji.
@@ -167,22 +140,14 @@ emoji.
 ### The Markdown parsers disagree
 
 issen parses with pulldown-cmark, which follows CommonMark. textlint's parser
-does not, in at least these places:
+does not in at least one place:
 
-- **Lazy continuation.** For `- foo` followed by `bar` on the next line,
-  CommonMark says one list item containing `foo\nbar`. textlint 15.8.0's parser
-  ended the list item at `foo` and made `bar` a separate top-level paragraph.
-  Since `no-mix-dearu-desumasu` judges body text and list items against separate
-  preferences, the two tools put the same sentence in different buckets, which
-  accounts for 74 of that rule's 192 extra findings above. **Fixed upstream** in
-  textlint 16: `@textlint/markdown-to-ast` 16.2.6 parses `- foo\nbar` as a
-  single `List` node, where 15.8.0 returned a `List` and a `Paragraph`.
 - **Inline HTML and autolinks.** A paragraph ending in `</sub>` or a bare email
   address ends in an HTML or link node for textlint, which skips it, and in
   plain text for issen, which checks it.
 
-What remains here is parser-level and is not going to be reconciled without
-replacing one of the two parsers.
+This is parser-level and is not going to be reconciled without replacing one of
+the two parsers.
 
 ### `no-mix-dearu-desumasu` reads list items as raw Markdown
 
@@ -196,10 +161,8 @@ On
 * [Istioなどのサービスメッシュを使用してPodに証明書を提供します](https://istio.io/x)
 ```
 
-issen reports a ですます in a list, and textlint does not, on 16.2.6 as on
-15.8.0. This and the list boundaries above are what the 192 extra findings for
-this rule were; with lazy continuation fixed, 74 of them should no longer
-occur, which a new corpus run would confirm.
+issen reports a ですます in a list, and textlint does not. All 96 extra findings
+for this rule are inside list items, and 86 of those items contain inline markup.
 
 ### Anchors within a finding
 
@@ -207,9 +170,9 @@ Some rules detect the same thing and point at a different character in it.
 Offsets differ; the finding does not.
 
 - `sentence-length`: when a sentence opens with inline markup, textlint anchors
-  at the markup, issen at the first character of text. 185 of the 244 misses
-  and 186 of the 232 extras are this, on the same line as the corresponding
-  textlint finding.
+  at the markup, issen at the first character of text. 192 of the 251 misses
+  and 193 of the 217 extras are this, on the same line as the corresponding
+  finding from the other tool.
 - `max-comma`: 14 of 17 in each direction, likewise.
 
 ### Messages
@@ -217,11 +180,30 @@ Offsets differ; the finding does not.
 Message text is not part of the compatibility claim. `ja-no-mixed-period` in
 preset 13.0.0 appends a 理由/修正/例 explanation that issen does not reproduce.
 
+### Fixed upstream since preset 12.0.2
+
+Differences an earlier version of this page described, for anyone comparing
+against an older textlint:
+
+- **List item boundaries** (textlint 16). textlint 15's parser ended a list item
+  too early: for `- foo` followed by `bar` on the next line it returned a `List`
+  and a separate `Paragraph`, where CommonMark and textlint 16 see one list
+  item. `no-mix-dearu-desumasu` judges body text and list items separately, so
+  the two tools put the same sentence in different buckets. Its extra findings
+  fell from 192 to 96.
+- **The `sentence-length` column** (`sentence-splitter` 5.1.0, preset 12.1.0).
+  The column was the offset minus the number of preceding lines. Comparing on
+  `(rule, line, column)` reported 2497 mismatches for that rule, none of them
+  real.
+- **The `ja-no-mixed-period` index after a non-BMP character**
+  (`ja-no-mixed-period` 4.0.0, preset 13.0.0). On `𠮷これは見出しです.` preset
+  12.0.2 reported index 9; 13.0.0 reports 10, as issen does.
+
 ## Reproducing this
 
 `tests/textlint/` holds a pinned textlint — 16.2.6 with preset 13.0.0 — and
 `regenerate.sh`, which rebuilds the fixtures that `tests/compat.rs` checks
 against. Regenerating moves the compatibility target: read the resulting diff,
 because every changed line is either a behaviour change in textlint or one issen
-has to follow. The corpus counts on this page predate these pins; reproducing
-them means installing textlint 15.8.0 with preset 12.0.2.
+has to follow. The corpus counts on this page were taken with the same pins, over
+every Markdown file under the paths and commits listed above.
