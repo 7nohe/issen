@@ -7,14 +7,14 @@ AI エージェントが書いた日本語 Markdown を、高速かつ決定論�
 名は「一閃」。刃が一度きらめけば、文書に不要なものは落ちています。
 
 - 形態素解析は [Lindera](https://github.com/lindera/lindera) と同梱の IPA 辞書による。単一バイナリで、外部プロセスやネットワークは不要
-- ルールは `textlint-rule-preset-ja-technical-writing` からの移植。日本語文書 950 件のコーパスで、実装済みルールについて textlint の報告の 97.9% を再現する（[COMPATIBILITY.ja.md](COMPATIBILITY.ja.md)）
+- ルールは `textlint-rule-preset-ja-technical-writing` からの移植。日本語文書 950 件のコーパスで、実装済みルールについて textlint の報告の 97.9% を再現する（preset 12.0.2 での実測。[COMPATIBILITY.ja.md](COMPATIBILITY.ja.md)）
 - 出力は 3 種類。人向けのテキスト、エージェント向けの JSON、比較用の textlint 互換 JSON
 
 ## これは何で、何ではないか
 
 textlint は自然言語一般のための pluggable なリンターです。プラットフォーム自体に日本語の要素はありません。ルールは npm パッケージとして選んで入れるもので、英語の文章向けのプリセットも同じように存在します。issen はそのプラットフォームの移植ではありません。`textlint-rule-preset-ja-technical-writing` という 1 つのプリセットのルールを再実装したものです。textlint の JSON を出すので、互いに diff できます。
 
-したがってプラグイン機構はなく、npm の textlint ルールは読み込めません。英語の文章向けのルールや、誰かが先週公開したルールが必要なら、textlint を使ってください。issen が向くのは、エージェントのループが単一バイナリとミリ秒の起動、そして毎回同じ答えを求める場面です。114 KB の文書で約 0.01 秒、同じマシンの textlint は約 4.3 秒でした。issen はプリセットのうち 17 ルールを実装しています。
+したがってプラグイン機構はなく、npm の textlint ルールは読み込めません。英語の文章向けのルールや、誰かが先週公開したルールが必要なら、textlint を使ってください。issen が向くのは、エージェントのループが単一バイナリとミリ秒の起動、そして毎回同じ答えを求める場面です。131 KB の文書で約 0.01 秒、同じマシンの textlint 16.2.6（preset 13.0.0）は約 0.48 秒でした。同じファイルは textlint 15.8.0（preset 12.0.2）では約 3.3 秒かかっていたので、textlint 自体が 7 倍ほど速くなっています。issen はプリセットのうち 17 ルールを実装しています。
 
 ## インストール
 
@@ -171,9 +171,10 @@ loadFormatter({ formatterName: "github" })      // checkstyle、junit、stylish 
 
 [COMPATIBILITY.ja.md](COMPATIBILITY.ja.md) に 950 件のコーパスでの実測と各差分の説明があります。要点は次のとおりです。
 
-- 2 つのツールを比較するときは `column` ではなく `index` を見ること。textlint の `sentence-length` は自身の index と食い違う列を返す
+- 2 つのツールを比較するときは `column` ではなく `index` を見ること。textlint の `sentence-length` は自身の index と食い違う列を返していたが、`sentence-splitter` 5.1.0 で直った。列の計算がどうであれオフセットは一致する
 - `no-dropping-the-ra` の `来れる`・`見れる` では、textlint の位置が 1 文字ずれる。1 始まりの位置をそのまま index に使っているため。issen は実際の位置を返す
-- Markdown パーサが lazy continuation・インライン HTML・自動リンクで異なるため、一部のブロックの分類が変わる
+- Markdown パーサがインライン HTML・自動リンクで異なるため、一部のブロックの分類が変わる。lazy continuation も異なっていたが、textlint 16 で直った
+- 基本多言語面の外の文字（絵文字や `₻7` のような漢字）があると、形態素の列から位置を取るルールで textlint の index が 1 文字ぶん手前にずれる。issen は一貫して UTF-16 で数える
 - `sentence-length` と `max-comma` は、検出内容は同じで、その中のどの文字を指すかが違う
 - `range` は一致した範囲全体を指す。textlint は位置だけを渡すルールで 1 コードユニットを返す。`max-kanji-continuous-len`、`no-dropping-the-ra`、`no-double-negative-ja` などが該当する
 
