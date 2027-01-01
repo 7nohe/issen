@@ -172,7 +172,7 @@ What issen cannot use is a textlint *plugin*. Plugins are the processors that te
 - Compare the two tools on `index`, not on `column`. textlint's `sentence-length` column disagreed with its own index until `sentence-splitter` 5.1.0 fixed it; offsets agree whatever the column arithmetic does.
 - `no-dropping-the-ra` on 来れる / 見れる: textlint reports a position one off (it passes a 1-based position straight through as an index). issen reports the real position.
 - The Markdown parsers differ on inline HTML and autolinks, so a few blocks are classified differently. Lazy continuation differed too until textlint 16 fixed it.
-- Outside the Basic Multilingual Plane -- an emoji, a kanji such as `₻7` -- the rules that position through the morpheme stream count code points, so textlint's index lands one unit early per such character. issen counts UTF-16 throughout.
+- Outside the Basic Multilingual Plane -- an emoji, a kanji such as `𠮷` -- five rules that position through the morpheme stream count code points, so textlint's index lands one unit early per such character. issen counts UTF-16 throughout.
 - `sentence-length` and `max-comma` anchor inside a finding differently. The detection is the same.
 - `range` spans the whole match here. textlint reports a single code unit for the rules that hand it only an index, among them `max-kanji-continuous-len`, `no-dropping-the-ra`, and `no-double-negative-ja`.
 
