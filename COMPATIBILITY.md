@@ -139,21 +139,25 @@ not hold to that, and the two tools then disagree on documents containing a
 character outside the Basic Multilingual Plane — an emoji, or a kanji such as
 `𠮷`.
 
-The rules that take their index from the morpheme stream count **code points**,
-so every non-BMP character before a finding shifts their index one unit early.
-On `𠮷この設定は、値を、検証して、適用して、保存します。` textlint reports
-`max-ten` at index 46 and issen at 47, which is where the 4th `、` actually
-starts. The same shift is observable in `no-doubled-joshi`,
-`no-doubled-conjunctive-particle-ga`, `ja-no-weak-phrase` and
-`no-dropping-the-ra`. This is not new: preset 12.0.2 behaves identically, and it
-is why the corpus run above, whose documents are BMP-only where these rules
-fire, shows no mismatch for them.
+Five rules that take their index from the morpheme stream count **code
+points**, so each non-BMP character ahead of a finding moves textlint's index
+one unit early. On `𠮷この設定は、値を、検証して、適用して、保存します。`
+textlint reports `max-ten` at index 19 and issen at 20, which is where the 4th
+`、` actually starts. How far back a character counts depends on the rule:
 
-`ja-no-mixed-period` used to be in that list: its index came from
+- within the same sentence: `max-ten`, `no-doubled-joshi`,
+  `no-doubled-conjunctive-particle-ga`
+- anywhere earlier in the same paragraph: `ja-no-weak-phrase`,
+  `no-dropping-the-ra`
+
+This is not new: preset 12.0.2 behaves identically. How many of the mismatches
+in the table above come from it was not counted.
+
+`ja-no-mixed-period` had a similar problem: its index came from
 `check-ends-with-period`, which counted code points on one branch and UTF-16
 units on another. **Fixed upstream** in `ja-no-mixed-period` 4.0.0, which preset
-13.0.0 picked up; on `𠮷これは見出しです.` it now reports index 127, agreeing
-with issen, where 12.0.2 reported 126.
+13.0.0 picked up; on `𠮷これは見出しです.` it now reports index 10, agreeing
+with issen, where 12.0.2 reported 9.
 
 Its `range` still ends mid-character. On `多くの人がハグに応じています。🤗🤗🤗`
 both tools anchor at index 19, the last emoji, but textlint's range is

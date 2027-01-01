@@ -174,7 +174,7 @@ loadFormatter({ formatterName: "github" })      // checkstyle、junit、stylish 
 - 2 つのツールを比較するときは `column` ではなく `index` を見ること。textlint の `sentence-length` は自身の index と食い違う列を返していたが、`sentence-splitter` 5.1.0 で直った。列の計算がどうであれオフセットは一致する
 - `no-dropping-the-ra` の `来れる`・`見れる` では、textlint の位置が 1 文字ずれる。1 始まりの位置をそのまま index に使っているため。issen は実際の位置を返す
 - Markdown パーサがインライン HTML・自動リンクで異なるため、一部のブロックの分類が変わる。lazy continuation も異なっていたが、textlint 16 で直った
-- 基本多言語面の外の文字（絵文字や `₻7` のような漢字）があると、形態素の列から位置を取るルールで textlint の index が 1 文字ぶん手前にずれる。issen は一貫して UTF-16 で数える
+- 基本多言語面の外の文字（絵文字や `𠮷` のような漢字）があると、形態素の列から位置を取る 5 つのルールで textlint の index が 1 文字ぶん手前にずれる。issen は一貫して UTF-16 で数える
 - `sentence-length` と `max-comma` は、検出内容は同じで、その中のどの文字を指すかが違う
 - `range` は一致した範囲全体を指す。textlint は位置だけを渡すルールで 1 コードユニットを返す。`max-kanji-continuous-len`、`no-dropping-the-ra`、`no-double-negative-ja` などが該当する
 
