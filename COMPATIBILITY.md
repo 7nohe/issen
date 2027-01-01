@@ -60,6 +60,12 @@ Both tools were run over the same corpus, with every rule at its preset default.
 | issen | 0.1.0 |
 | config | `{ "rules": { "preset-ja-technical-writing": true } }` |
 
+Every count on this page comes from that run and has not been measured again.
+`tests/textlint/` now pins textlint 16.2.6 and preset 13.0.0, and the fixtures
+`tests/compat.rs` checks against are generated from those. Three of the
+differences this page measured have since been fixed upstream; each is marked
+below.
+
 | Corpus | Commit | Files | Bytes |
 | --- | --- | ---: | ---: |
 | kubernetes/website `content/ja` | 49d8e37 | 640 | 5,703,176 |
@@ -94,9 +100,9 @@ Both tools processed all 950 files without error.
 
 ## Parity is asserted on the offset, not on line and column
 
-textlint's `sentence-length` reports a `column` that disagrees with its own
-`index`. The column it prints is the offset minus the number of preceding
-lines, which is not a position in any line:
+In the measured versions, textlint's `sentence-length` reported a `column` that
+disagreed with its own `index`. The column it printed was the offset minus the
+number of preceding lines, which is not a position in any line:
 
 | line | textlint column | textlint index | issen column | issen index |
 | ---: | ---: | ---: | ---: | ---: |
@@ -105,30 +111,54 @@ lines, which is not a position in any line:
 | 30 | 1354 | 1382 | 99 | 1382 |
 | 35 | 1815 | 1848 | 1 | 1848 |
 
-The offsets agree exactly; only the column differs, and issen's column is the
+The offsets agreed exactly; only the column differed, and issen's column is the
 one that follows from the offset. Comparing on `(rule, line, column)` instead
-would report 2497 mismatches for this rule alone, none of them real.
+would have reported 2497 mismatches for this rule alone, none of them real.
 
-It comes from `sentence-splitter`: the sentence nodes its `splitAST` returns
-carry a correct `range` and a `loc` whose column is `range[0] - (line - 1)`.
-`sentence-length` reports the node itself, so the column reaches the output
+It came from `sentence-splitter`: the sentence nodes its `splitAST` returned
+carried a correct `range` and a `loc` whose column was `range[0] - (line - 1)`.
+`sentence-length` reports the node itself, so the column reached the output
 unchanged. Rules that position through `padding` or `locator` recompute from
-the offset and are unaffected.
+the offset and were unaffected.
 
-So `tests/compat.rs` compares offsets. If you diff the two tools yourself,
-compare `index`, not `column`.
+**Fixed upstream** in `sentence-splitter` 5.1.0, which preset 12.1.0 picked up.
+On `tests/fixtures/sample2.md`, textlint 16.2.6 reports that finding at line 15,
+columns 1 to 135 — the same span issen reports — where 15.8.0 printed column 151.
+
+`tests/compat.rs` compares offsets regardless, because an offset is the same
+number in both tools whatever their column arithmetic does. If you diff the two
+tools yourself, compare `index`, not `column`.
 
 ## Known differences
 
 ### Positions are in UTF-16 code units, throughout
 
-textlint runs on JavaScript strings, so it measures in UTF-16 code units, and
-issen matches that. One textlint rule does not match itself: `ja-no-mixed-period`
-takes its index from `check-ends-with-period`, which counts code points on one
-branch and UTF-16 units on another. On `…ハグに応じています。🤗🤗🤗`, textlint
-reports index 26 with range `[26, 27]` — the high surrogate of the *second*
-emoji, half a character — where issen reports `[28, 30]`, the last emoji. Every
-issen offset is a UTF-16 offset, with no exceptions.
+textlint runs on JavaScript strings, so it measures in UTF-16 code units. Every
+issen offset is a UTF-16 offset, with no exceptions. Several textlint rules do
+not hold to that, and the two tools then disagree on documents containing a
+character outside the Basic Multilingual Plane — an emoji, or a kanji such as
+`𠮷`.
+
+The rules that take their index from the morpheme stream count **code points**,
+so every non-BMP character before a finding shifts their index one unit early.
+On `𠮷この設定は、値を、検証して、適用して、保存します。` textlint reports
+`max-ten` at index 46 and issen at 47, which is where the 4th `、` actually
+starts. The same shift is observable in `no-doubled-joshi`,
+`no-doubled-conjunctive-particle-ga`, `ja-no-weak-phrase` and
+`no-dropping-the-ra`. This is not new: preset 12.0.2 behaves identically, and it
+is why the corpus run above, whose documents are BMP-only where these rules
+fire, shows no mismatch for them.
+
+`ja-no-mixed-period` used to be in that list: its index came from
+`check-ends-with-period`, which counted code points on one branch and UTF-16
+units on another. **Fixed upstream** in `ja-no-mixed-period` 4.0.0, which preset
+13.0.0 picked up; on `𠮷これは見出しです.` it now reports index 127, agreeing
+with issen, where 12.0.2 reported 126.
+
+Its `range` still ends mid-character. On `多くの人がハグに応じています。🤗🤗🤗`
+both tools anchor at index 19, the last emoji, but textlint's range is
+`[19, 20]`, the high surrogate alone, where issen's is `[19, 21]`, the whole
+emoji.
 
 ### The Markdown parsers disagree
 
@@ -136,17 +166,19 @@ issen parses with pulldown-cmark, which follows CommonMark. textlint's parser
 does not, in at least these places:
 
 - **Lazy continuation.** For `- foo` followed by `bar` on the next line,
-  CommonMark says one list item containing `foo\nbar`. textlint's parser ends
-  the list item at `foo` and makes `bar` a separate top-level paragraph. Since
-  `no-mix-dearu-desumasu` judges body text and list items against separate
-  preferences, the two tools can put the same sentence in different buckets.
-  This accounts for 74 of that rule's 192 extra findings.
+  CommonMark says one list item containing `foo\nbar`. textlint 15.8.0's parser
+  ended the list item at `foo` and made `bar` a separate top-level paragraph.
+  Since `no-mix-dearu-desumasu` judges body text and list items against separate
+  preferences, the two tools put the same sentence in different buckets, which
+  accounts for 74 of that rule's 192 extra findings above. **Fixed upstream** in
+  textlint 16: `@textlint/markdown-to-ast` 16.2.6 parses `- foo\nbar` as a
+  single `List` node, where 15.8.0 returned a `List` and a `Paragraph`.
 - **Inline HTML and autolinks.** A paragraph ending in `</sub>` or a bare email
   address ends in an HTML or link node for textlint, which skips it, and in
   plain text for issen, which checks it.
 
-These are parser-level and are not going to be reconciled without replacing one
-of the two parsers.
+What remains here is parser-level and is not going to be reconciled without
+replacing one of the two parsers.
 
 ### `no-mix-dearu-desumasu` reads list items as raw Markdown
 
@@ -160,8 +192,10 @@ On
 * [Istioなどのサービスメッシュを使用してPodに証明書を提供します](https://istio.io/x)
 ```
 
-issen reports a ですます in a list, and textlint does not. This and the list
-boundaries above are what the remaining 192 extra findings for this rule are.
+issen reports a ですます in a list, and textlint does not, on 16.2.6 as on
+15.8.0. This and the list boundaries above are what the 192 extra findings for
+this rule were; with lazy continuation fixed, 74 of them should no longer
+occur, which a new corpus run would confirm.
 
 ### Anchors within a finding
 
@@ -177,11 +211,13 @@ Offsets differ; the finding does not.
 ### Messages
 
 Message text is not part of the compatibility claim. `ja-no-mixed-period` in
-preset 12.0.2 appends a 理由/修正 explanation that issen does not reproduce.
+preset 13.0.0 appends a 理由/修正/例 explanation that issen does not reproduce.
 
 ## Reproducing this
 
-`tests/textlint/` holds a pinned textlint and `regenerate.sh`, which rebuilds
-the fixtures that `tests/compat.rs` checks against. Regenerating moves the
-compatibility target: read the resulting diff, because every changed line is
-either a behaviour change in textlint or one issen has to follow.
+`tests/textlint/` holds a pinned textlint — 16.2.6 with preset 13.0.0 — and
+`regenerate.sh`, which rebuilds the fixtures that `tests/compat.rs` checks
+against. Regenerating moves the compatibility target: read the resulting diff,
+because every changed line is either a behaviour change in textlint or one issen
+has to follow. The corpus counts on this page predate these pins; reproducing
+them means installing textlint 15.8.0 with preset 12.0.2.

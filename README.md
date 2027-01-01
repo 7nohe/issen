@@ -7,14 +7,14 @@ A fast, deterministic Markdown linter for Japanese prose — built as a harness 
 Issen (一閃) is a single flash of the blade: one pass, and what the document should not carry is gone.
 
 - Morphological analysis by [Lindera](https://github.com/lindera/lindera) with the embedded IPADIC dictionary. One binary, no external process, no network.
-- Rules are ported from `textlint-rule-preset-ja-technical-writing`. Over a corpus of 950 Japanese documents issen reproduces 97.9% of what textlint reports on the rules it implements -- see [COMPATIBILITY.md](COMPATIBILITY.md).
+- Rules are ported from `textlint-rule-preset-ja-technical-writing`. Over a corpus of 950 Japanese documents issen reproduces 97.9% of what textlint reports on the rules it implements, measured against preset 12.0.2 -- see [COMPATIBILITY.md](COMPATIBILITY.md).
 - Output for people (text), for agents (JSON with character offsets and fixes), and for comparison (textlint-compatible JSON).
 
 ## What this is, and is not
 
 textlint is a pluggable linter for natural language in general. Nothing about the platform is Japanese; the rules arrive as npm packages you choose, and there are presets for English prose as readily as for Japanese. issen is not a port of that platform. It reimplements the rules of one preset, `textlint-rule-preset-ja-technical-writing`, and emits textlint's JSON so the two can be diffed against each other.
 
-So there is no plugin system here, and a textlint rule from npm will not load. If you want English prose rules, or a rule someone published last week, run textlint. issen is for the case where an agent loop wants one binary, a start-up in milliseconds, and the same answer every run. On a 114 KB document it takes about 0.01 s against textlint's 4.3 s on the same machine, with 17 of the preset's rules implemented.
+So there is no plugin system here, and a textlint rule from npm will not load. If you want English prose rules, or a rule someone published last week, run textlint. issen is for the case where an agent loop wants one binary, a start-up in milliseconds, and the same answer every run. On a 131 KB document it takes about 0.01 s against textlint's 0.48 s on the same machine -- textlint 16.2.6 with preset 13.0.0, which is about seven times faster than the 3.3 s the same file took on 15.8.0 with preset 12.0.2. 17 of the preset's rules are implemented.
 
 ## Install
 
@@ -169,9 +169,10 @@ What issen cannot use is a textlint *plugin*. Plugins are the processors that te
 
 [COMPATIBILITY.md](COMPATIBILITY.md) measures these against a 950-document corpus and explains each one. In short:
 
-- Compare the two tools on `index`, not on `column`. textlint's own `sentence-length` column disagrees with its own index.
+- Compare the two tools on `index`, not on `column`. textlint's `sentence-length` column disagreed with its own index until `sentence-splitter` 5.1.0 fixed it; offsets agree whatever the column arithmetic does.
 - `no-dropping-the-ra` on 来れる / 見れる: textlint reports a position one off (it passes a 1-based position straight through as an index). issen reports the real position.
-- The Markdown parsers differ on lazy continuation, inline HTML and autolinks, so a few blocks are classified differently.
+- The Markdown parsers differ on inline HTML and autolinks, so a few blocks are classified differently. Lazy continuation differed too until textlint 16 fixed it.
+- Outside the Basic Multilingual Plane -- an emoji, a kanji such as `₻7` -- the rules that position through the morpheme stream count code points, so textlint's index lands one unit early per such character. issen counts UTF-16 throughout.
 - `sentence-length` and `max-comma` anchor inside a finding differently. The detection is the same.
 - `range` spans the whole match here. textlint reports a single code unit for the rules that hand it only an index, among them `max-kanji-continuous-len`, `no-dropping-the-ra`, and `no-double-negative-ja`.
 

@@ -7,6 +7,20 @@ All notable changes to issen are recorded here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- The compatibility target is now textlint 16.2.6 with
+  `textlint-rule-preset-ja-technical-writing` 13.0.0, up from 15.8.0 with
+  12.0.2. The fixtures `tests/compat.rs` checks against were regenerated; the
+  only change is that `sentence-length` now reports a sane `loc`, which
+  reordered two messages in one fixture.
+- COMPATIBILITY and the READMEs record which differences textlint has since
+  fixed — the `sentence-length` column, `ja-no-mixed-period`'s index on
+  non-BMP characters, and lazy continuation in the Markdown parser — and say
+  that the corpus figures were measured against preset 12.0.2.
+- The timing figures in the READMEs were measured again on one 131 KB file:
+  issen 0.01 s, textlint 16.2.6 0.48 s, textlint 15.8.0 3.3 s.
+
 ## [0.1.0] - 2026-09-13
 
 First release.
