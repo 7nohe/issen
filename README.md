@@ -18,8 +18,42 @@ So there is no plugin system here, and a textlint rule from npm will not load. I
 
 ## Install
 
+Prebuilt binaries for macOS, Linux and Windows are on the [releases page](https://github.com/7nohe/issen/releases/latest). On macOS and Linux, set `target` from the table and run:
+
 ```bash
-cargo install --path .
+version=v0.1.0
+target=aarch64-apple-darwin
+archive=issen-$version-$target.tar.gz
+
+curl -fL --remote-name-all https://github.com/7nohe/issen/releases/download/$version/$archive \
+  https://github.com/7nohe/issen/releases/download/$version/SHA256SUMS
+grep "$archive" SHA256SUMS | shasum -a 256 -c && tar -xzf "$archive"
+mkdir -p ~/.local/bin
+install -m 755 "issen-$version-$target/issen" ~/.local/bin/
+```
+
+If your Linux has no `shasum`, use `sha256sum -c` in place of `shasum -a 256 -c`. Any directory on your `PATH` will do in place of `~/.local/bin`.
+
+| Platform | `target` |
+| --- | --- |
+| macOS, Apple silicon | `aarch64-apple-darwin` |
+| macOS, Intel | `x86_64-apple-darwin` |
+| Linux x86_64, glibc 2.34 or later | `x86_64-unknown-linux-gnu` |
+| Linux aarch64, glibc 2.34 or later | `aarch64-unknown-linux-gnu` |
+| Linux x86_64, Alpine or an older glibc | `x86_64-unknown-linux-musl` |
+| Linux aarch64, Alpine or an older glibc | `aarch64-unknown-linux-musl` |
+| Windows x86_64 | `x86_64-pc-windows-msvc` |
+
+`ldd --version` prints the glibc version. Where both Linux builds run, prefer the glibc one: the musl build is slower on large batches of files.
+
+On Windows, download the `.zip` for that target, extract it, and put `issen.exe` in a directory on your `PATH`.
+
+The macOS binaries are not signed yet. One fetched with `curl` as above runs as is, but macOS blocks one downloaded with a browser until you clear the quarantine flag with `xattr -d com.apple.quarantine issen`.
+
+To build the current `main` from source instead, with Rust 1.88 or later:
+
+```bash
+cargo install --locked --git https://github.com/7nohe/issen
 ```
 
 The IPADIC dictionary is compiled into the binary, so the result is around 50 MB and needs nothing else at run time.
