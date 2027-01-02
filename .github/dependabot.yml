@@ -1,0 +1,58 @@
+version: 2
+
+# Every block waits 7 days after a release before proposing it. Compromised
+# versions are usually found and pulled within days.
+updates:
+  # Direct dependencies only, which is Dependabot's default. The rest of
+  # Cargo.lock is covered by Dependabot alerts.
+  - package-ecosystem: cargo
+    directory: "/"
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: deps
+    ignore:
+      # Pinned exactly in Cargo.toml. A new version can change how text is split
+      # into words, so it is taken by hand, after tests/compat.rs and a fresh
+      # comparison with textlint. This also stops security updates for it:
+      # watch the alerts.
+      - dependency-name: "lindera"
+    groups:
+      # Dependabot counts 0.13 to 0.14 as a minor update, but Cargo treats it as
+      # a breaking one. Crates still below 1.0 are listed here to keep such an
+      # update out of the compatible group; add new ones as they come.
+      breaking-below-one:
+        patterns:
+          - "pulldown-cmark"
+          - "unicode-normalization"
+          - "yaml_serde"
+        update-types:
+          - minor
+          - major
+      compatible:
+        patterns:
+          - "*"
+        update-types:
+          - minor
+          - patch
+      breaking:
+        patterns:
+          - "*"
+        update-types:
+          - major
+
+  # The workflows pin every action to a commit, so updates arrive only from here.
+  - package-ecosystem: github-actions
+    directory: "/"
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: ci
+    groups:
+      github-actions:
+        patterns:
+          - "*"
