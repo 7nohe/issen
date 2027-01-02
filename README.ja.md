@@ -63,13 +63,17 @@ IPA 辞書はバイナリに埋め込まれます。そのため約 50 MB にな
 ```bash
 issen README.md
 cat generated.md | issen --stdin --format json
-issen docs/*.md --format textlint   # textlint と diff を取るとき
-issen --fix docs/*.md               # 直せるものを直し、残りを報告
-cat generated.md | issen --stdin --fix > fixed.md   # 文書は stdout、報告は stderr
+issen docs/*.md --format textlint
+issen --fix docs/*.md
+cat generated.md | issen --stdin --fix > fixed.md
 issen --list-rules
 ```
 
-`--fix` は修正を適用したあとに再 lint し、直すものがなくなるまで繰り返します。上限は 10 周です。終了コードは `gate` 設定に従い、既定ではエラーが 1 件でもあれば 1 を返します。
+`--format textlint` は textlint と同じ形の JSON を出します。両者の diff を取るときに使います。
+
+`--fix` は修正を適用したあとに再 lint し、直すものがなくなるまで繰り返します。上限は 10 周で、残ったものを報告します。`--stdin` と併用すると、修正後の文書は stdout に、報告は stderr に出ます。
+
+終了コードは `gate` 設定に従い、既定ではエラーが 1 件でもあれば 1 を返します。
 
 ### エージェントから使う
 

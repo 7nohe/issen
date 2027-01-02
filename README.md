@@ -63,13 +63,17 @@ The IPADIC dictionary is compiled into the binary, so the result is around 50 MB
 ```bash
 issen README.md
 cat generated.md | issen --stdin --format json
-issen docs/*.md --format textlint   # to diff against textlint
-issen --fix docs/*.md               # fix what can be fixed, report the rest
-cat generated.md | issen --stdin --fix > fixed.md   # document to stdout, report to stderr
+issen docs/*.md --format textlint
+issen --fix docs/*.md
+cat generated.md | issen --stdin --fix > fixed.md
 issen --list-rules
 ```
 
-`--fix` applies every available fix, re-lints, and repeats until nothing is left to fix (at most 10 rounds). The exit code follows the `gate` setting; by default any error exits 1.
+`--format textlint` prints JSON in textlint's own shape, for diffing the two tools.
+
+`--fix` applies every available fix, re-lints, and repeats until nothing is left to fix (at most 10 rounds), then reports what remains. With `--stdin`, the fixed document goes to stdout and the report to stderr.
+
+The exit code follows the `gate` setting; by default any error exits 1.
 
 ### Driving it from an agent
 
