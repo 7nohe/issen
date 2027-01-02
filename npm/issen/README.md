@@ -3,7 +3,7 @@
 A fast, deterministic linter for Japanese Markdown prose, built as a harness for documents written by AI agents. This package installs the prebuilt `issen` binary for your platform.
 
 ```bash
-npm install --save-dev issen
+npm install --save-dev @7nohe/issen
 npx issen README.md
 cat generated.md | npx issen --stdin --fix --format json
 ```
@@ -16,7 +16,7 @@ The `issen` command is a small Node.js script that starts the binary, so every r
 
 ```js
 const { spawnSync } = require("node:child_process");
-const { binaryPath } = require("issen");
+const { binaryPath } = require("@7nohe/issen");
 
 const result = spawnSync(binaryPath(), ["--stdin", "--format", "json"], { input: markdown });
 const report = JSON.parse(result.stdout);

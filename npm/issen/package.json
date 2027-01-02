@@ -1,5 +1,5 @@
 {
-  "name": "issen",
+  "name": "@7nohe/issen",
   "version": "0.0.0",
   "description": "Fast, deterministic linter for Japanese Markdown prose, built as a harness for AI-generated documents.",
   "keywords": [
@@ -35,5 +35,8 @@
   "engines": {
     "node": ">=18"
   },
-  "optionalDependencies": {}
+  "optionalDependencies": {},
+  "publishConfig": {
+    "access": "public"
+  }
 }

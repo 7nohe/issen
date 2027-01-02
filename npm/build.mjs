@@ -55,7 +55,7 @@ for (const p of PLATFORMS) {
   const manifest = {
     name: p.package,
     version,
-    description: `The ${p.target} binary for issen. Install the issen package instead.`,
+    description: `The ${p.target} binary for issen. Install ${main.name} instead.`,
     homepage: main.homepage,
     repository,
     license: main.license,
@@ -77,4 +77,4 @@ main.version = version;
 main.optionalDependencies = Object.fromEntries(PLATFORMS.map((p) => [p.package, version]));
 writeFileSync(join(mainDir, "package.json"), `${JSON.stringify(main, null, 2)}\n`);
 
-console.log(`assembled issen ${version} and ${PLATFORMS.length} platform packages in ${values.out}`);
+console.log(`assembled ${main.name} ${version} and ${PLATFORMS.length} platform packages in ${values.out}`);
