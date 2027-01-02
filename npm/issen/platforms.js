@@ -12,6 +12,6 @@ module.exports = [
   { target: "x86_64-pc-windows-msvc", os: "win32", cpu: "x64" },
 ].map((p) => ({
   ...p,
-  package: `@issen/cli-${p.os}-${p.cpu}${p.libc === "musl" ? "-musl" : ""}`,
+  package: `@7nohe/issen-${p.os}-${p.cpu}${p.libc === "musl" ? "-musl" : ""}`,
   binary: p.os === "win32" ? "issen.exe" : "issen",
 }));
