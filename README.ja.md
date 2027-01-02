@@ -18,7 +18,21 @@ textlint は自然言語一般のための pluggable なリンターです。プ
 
 ## インストール
 
-macOS、Linux、Windows 向けのビルド済みバイナリを [Releases](https://github.com/7nohe/issen/releases/latest) で配布しています。macOS と Linux では、下の表から `target` を選んで次を実行します。
+Node.js 18 以降があれば、npm からインストールできます。環境に合ったビルド済みバイナリが入ります。プロジェクトに追加して `npx issen` で実行する場合は、次のとおりです。
+
+```bash
+npm install --save-dev @7nohe/issen
+```
+
+`PATH` から `issen` を直接実行したい場合は、グローバルに入れます。
+
+```bash
+npm install -g @7nohe/issen
+```
+
+npm 版のコマンドは Node.js を経由して起動するので、1 回の実行につき約 30 ms 余分にかかります。プログラムから繰り返し実行するときは、[バイナリを直接起動](npm/issen/README.md#calling-it-in-a-loop)できます。
+
+Node.js がない環境では、[Releases](https://github.com/7nohe/issen/releases/latest) にある macOS、Linux、Windows 向けのビルド済みバイナリを使います。macOS と Linux では、下の表から `target` を選んで次を実行します。
 
 ```bash
 version=v0.1.0
@@ -48,7 +62,7 @@ glibc のバージョンは `ldd --version` で確認できます。Linux でど
 
 Windows では該当する `.zip` を展開し、`issen.exe` を `PATH` の通ったディレクトリに置きます。
 
-macOS のバイナリはまだ署名していません。上のように `curl` で取得したものはそのまま動きます。ブラウザでダウンロードしたものは macOS に止められるので、`xattr -d com.apple.quarantine issen` で隔離属性を外してください。
+macOS のバイナリはまだ署名していません。npm で入れたものと、上のように `curl` で取得したものはそのまま動きます。ブラウザでダウンロードしたものは macOS に止められるので、`xattr -d com.apple.quarantine issen` で隔離属性を外してください。
 
 Rust 1.88 以降があれば、現在の `main` をソースからビルドすることもできます。
 

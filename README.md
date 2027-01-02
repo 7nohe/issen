@@ -18,7 +18,21 @@ So there is no plugin system here, and a textlint rule from npm will not load. I
 
 ## Install
 
-Prebuilt binaries for macOS, Linux and Windows are on the [releases page](https://github.com/7nohe/issen/releases/latest). On macOS and Linux, set `target` from the table and run:
+With Node.js 18 or later, install it from npm. The package downloads the prebuilt binary for your platform. To add it to a project and run it with `npx issen`:
+
+```bash
+npm install --save-dev @7nohe/issen
+```
+
+To have `issen` on your `PATH` instead:
+
+```bash
+npm install -g @7nohe/issen
+```
+
+The npm command starts through Node.js, which adds about 30 ms to each run. A program that lints in a loop can [start the binary directly](npm/issen/README.md#calling-it-in-a-loop).
+
+Without Node.js, take a prebuilt binary for macOS, Linux or Windows from the [releases page](https://github.com/7nohe/issen/releases/latest). On macOS and Linux, set `target` from the table and run:
 
 ```bash
 version=v0.1.0
@@ -48,7 +62,7 @@ If your Linux has no `shasum`, use `sha256sum -c` in place of `shasum -a 256 -c`
 
 On Windows, download the `.zip` for that target, extract it, and put `issen.exe` in a directory on your `PATH`.
 
-The macOS binaries are not signed yet. One fetched with `curl` as above runs as is, but macOS blocks one downloaded with a browser until you clear the quarantine flag with `xattr -d com.apple.quarantine issen`.
+The macOS binaries are not signed yet. One installed from npm or fetched with `curl` as above runs as is, but macOS blocks one downloaded with a browser until you clear the quarantine flag with `xattr -d com.apple.quarantine issen`.
 
 To build the current `main` from source instead, with Rust 1.88 or later:
 
